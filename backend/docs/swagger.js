@@ -6,7 +6,7 @@ const paths = require("./paths");
 const swaggerSpec = {
   openapi: "3.0.0",
 
-  info:{
+  info: {
     title: "UserHub API Documentation",
     version: "1.0.0",
     description:

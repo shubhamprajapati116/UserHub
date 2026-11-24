@@ -29,7 +29,7 @@ router.post(
   "/register",
   registerLimiter,
   upload.single("profilephoto"),
-  registeruser
+  registeruser,
 );
 
 router.post("/login", authLimiter, loginuser);
@@ -39,7 +39,6 @@ router.post("/resend-login-otp", emailLimiter, resendLoginOtp);
 router.post("/forgot-password", emailLimiter, forgotpassword);
 router.get("/verify-reset-token/:token", verifyResetToken);
 router.post("/reset-password/:token", authLimiter, resetPassword);
-
 router.post("/resend-verification", emailLimiter, resendVerificationEmail);
 router.get("/verify-email/:token", verifyEmail);
 
@@ -49,4 +48,3 @@ router.post("/invite/:token/accept", authLimiter, acceptInvite);
 router.post("/api/invite/:token/accept", authLimiter, acceptInvite);
 
 module.exports = router;
-

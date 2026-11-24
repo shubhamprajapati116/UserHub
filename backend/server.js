@@ -23,7 +23,7 @@ app.use(
   }),
 );
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-app.use(globalLimiter); 
+app.use(globalLimiter);
 app.use("/uploads", express.static("uploads"));
 app.get("/", (req, res) => {
   res.send("Backend Running");

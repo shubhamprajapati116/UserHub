@@ -27,6 +27,13 @@ const { deleteFile } = require("../utils/fileHelper");
 const checkEmailAvailability = async (req, res) => {
   try {
     const rawEmail = req.body?.email;
+    if (!rawEmail || typeof rawEmail !== "string" || !rawEmail.trim()) {
+      return res.status(400).json({
+        field: "email",
+        available: false,
+        message: "Email is required",
+      });
+    }
 
     const email = rawEmail.trim().toLowerCase();
     const existingUser = await User.findOne({ email });
@@ -481,7 +488,13 @@ const verifyLoginOtp = async (req, res) => {
 const resendLoginOtp = async (req, res) => {
   try {
     const { email } = req.body;
-    const user = await User.findOne({ email });
+    if (!email || typeof email !== "string" || !email.trim()) {
+      return res.status(400).json({
+        field: "email",
+        message: "Email is required",
+      });
+    }
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
@@ -530,7 +543,13 @@ const resendLoginOtp = async (req, res) => {
 const forgotpassword = async (req, res) => {
   try {
     const { email } = req.body;
-    const user = await User.findOne({ email });
+    if (!email || typeof email !== "string" || !email.trim()) {
+      return res.status(400).json({
+        field: "email",
+        message: "Email is required",
+      });
+    }
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
 
     if (!user) {
       return res.status(400).json({
@@ -584,6 +603,20 @@ const resetPassword = async (req, res) => {
     const { token } = req.params;
     const { password } = req.body;
 
+    if (!password || typeof password !== "string" || !password.trim()) {
+      return res.status(400).json({
+        field: "password",
+        message: "Password is required",
+      });
+    }
+
+    if (password.trim().length < 8) {
+      return res.status(400).json({
+        field: "password",
+        message: "Password must be at least 8 characters",
+      });
+    }
+
     const user = await User.findOne({
       resetPasswordToken: token,
       resetPasswordExpire: {
@@ -621,7 +654,7 @@ const resetPassword = async (req, res) => {
     });
   }
 };
-
+  
 const verifyResetToken = async (req, res) => {
   try {
     const { token } = req.params;
@@ -880,6 +913,14 @@ const acceptInvite = async (req, res) => {
       return res.status(404).json({
         message:
           "Invalid or already used invitation link. If you already activated your account, you can sign in directly.",
+      });
+    }
+
+    if (user.inviteTokenExpire && user.inviteTokenExpire < new Date()) {
+      return res.status(410).json({
+        isExpired: true,
+        message:
+          "This invitation link has expired. Please contact your administrator to receive a fresh invitation.",
       });
     }
 

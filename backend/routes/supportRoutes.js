@@ -89,6 +89,29 @@ router.post("/support/ticket", verifyToken, async (req, res) => {
       estimatedResponseTime,
     });
     await newTicket.save();
+
+    try {
+      const admins = await User.find({ role: "admin" }).select("_id");
+      for (const admin of admins) {
+        if (admin._id.toString() !== user._id.toString()) {
+          await createNotification({
+            userId: admin._id,
+            type: "security_alert",
+            title: `Support Ticket [${ticketId}]`,
+            message: `${user.name || user.email} submitted a ${finalPriority.toUpperCase()} priority ticket: "${subject.trim()}"`,
+            metadata: {
+              ticketId,
+              category: finalCategory,
+              priority: finalPriority,
+              fromUser: user.email,
+            },
+          });
+        }
+      }
+    } catch (notifyErr) {
+      console.error("Failed to notify admins of support ticket:", notifyErr.message);
+    }
+
     try {
       await createNotification({
         userId: user._id,

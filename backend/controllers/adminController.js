@@ -171,7 +171,7 @@ const getUsers = async (req, res) => {
   try {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 5;
-    const currentUserId = req.user?.id || req.user?._id;
+    const currentUserId = req.user?.id || req.user?._id; 
     const search = req.query.search || "";
     const role = req.query.role || "";
     const gender = req.query.gender || "";
