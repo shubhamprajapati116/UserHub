@@ -23,15 +23,16 @@ const {
   logoutOtherSessions,
 } = require("./sessionController");
 const { deleteFile } = require("../utils/fileHelper");
-
-const checkEmailAvailability = async (req, res) => {
+const AppError = require("../utils/AppError");
+const logger = require("../utils/logger");
+const checkEmailAvailability = async (req, res, next) => {
   try {
     const rawEmail = req.body?.email;
     if (!rawEmail || typeof rawEmail !== "string" || !rawEmail.trim()) {
       return res.status(400).json({
         field: "email",
         available: false,
-        message: "Email is required",
+        message: "Email is required.",
       });
     }
 
@@ -52,14 +53,11 @@ const checkEmailAvailability = async (req, res) => {
       message: "Email is available",
     });
   } catch (error) {
-    return res.status(500).json({
-      available: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
-const registeruser = async (req, res) => {
+const registeruser = async (req, res, next) => {
   try {
     const { error } = userSchema.validate(req.body);
 
@@ -125,7 +123,7 @@ const registeruser = async (req, res) => {
         }),
       );
     } catch (mailError) {
-      console.error("⚠️ [Registration Email Warning]:", mailError.message);
+      logger.error(`⚠️ [Registration Email Warning]: ${mailError.message}`);
     }
 
     return res.status(201).json({
@@ -134,9 +132,7 @@ const registeruser = async (req, res) => {
     });
   } catch (error) {
     if (req.file) deleteFile(req.file.filename);
-    return res.status(500).json({
-      message: error.message,
-    });
+    next(error);
   }
 };
 
@@ -254,7 +250,9 @@ const loginuser = async (req, res) => {
   if (!isKnownDevice) {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const hashotp = crypto.createHash("sha256").update(otp).digest("hex");
-    console.log(`🔐 [LOGIN OTP for ${user.email}]: ${otp}`);
+    if (process.env.NODE_ENV !== "production") {
+      logger.debug(`🔐 [LOGIN OTP for ${user.email}]: ${otp}`);
+    }
     const otpExpiry = new Date(Date.now() + 5 * 60 * 1000);
 
     user.loginOtp = hashotp;
@@ -274,10 +272,10 @@ const loginuser = async (req, res) => {
         deviceDesc,
       }),
     ).catch((err) => {
-      console.error("Error sending OTP email:", err.message);
+      logger.error(`Error sending OTP email: ${err.message}`);
     });
 
-    return res.status(200).json({
+    return res.status(200).json({ 
       requireOtp: true,
       message: user.lastLogin
         ? "Unrecognized device detected. A 6-digit OTP has been sent to your email."
@@ -333,7 +331,7 @@ const loginuser = async (req, res) => {
   });
 };
 
-const verifyLoginOtp = async (req, res) => {
+const verifyLoginOtp = async (req, res, next) => {
   try {
     const { email, otp, deviceId } = req.body;
 
@@ -453,7 +451,7 @@ const verifyLoginOtp = async (req, res) => {
           securityUrl,
         }),
       ).catch((err) => {
-        console.error("Failed to send security alert email:", err.message);
+        logger.error(`Failed to send security alert email: ${err.message}`);
       });
     }
     const token = jwt.sign(
@@ -481,20 +479,14 @@ const verifyLoginOtp = async (req, res) => {
       user: userData,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const resendLoginOtp = async (req, res) => {
+const resendLoginOtp = async (req, res, next) => {
   try {
     const { email } = req.body;
-    if (!email || typeof email !== "string" || !email.trim()) {
-      return res.status(400).json({
-        field: "email",
-        message: "Email is required",
-      });
-    }
-    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    const user = await User.findOne({ email });
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
@@ -529,27 +521,21 @@ const resendLoginOtp = async (req, res) => {
         deviceDesc: "your device",
       }),
     ).catch((err) => {
-      console.error("Error sending resend OTP email:", err.message);
+      logger.error(`Error sending resend OTP email: ${err.message}`);
     });
 
     return res
       .status(200)
       .json({ message: "A new OTP has been sent to your email." });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const forgotpassword = async (req, res) => {
+const forgotpassword = async (req, res, next) => {
   try {
     const { email } = req.body;
-    if (!email || typeof email !== "string" || !email.trim()) {
-      return res.status(400).json({
-        field: "email",
-        message: "Email is required",
-      });
-    }
-    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    const user = await User.findOne({ email });
 
     if (!user) {
       return res.status(400).json({
@@ -583,39 +569,22 @@ const forgotpassword = async (req, res) => {
         message: "Password reset link sent to your email",
       });
     } catch (mailError) {
-      console.error("❌ [Forgot Password Email Error]:", mailError.message);
-      return res.status(500).json({
-        success: false,
-        message:
+      return next(
+        new AppError(
           "Unable to send password reset email at this moment. Please try again later.",
-      });
+          500,
+        ),
+      );
     }
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
-const resetPassword = async (req, res) => {
+const resetPassword = async (req, res, next) => {
   try {
     const { token } = req.params;
     const { password } = req.body;
-
-    if (!password || typeof password !== "string" || !password.trim()) {
-      return res.status(400).json({
-        field: "password",
-        message: "Password is required",
-      });
-    }
-
-    if (password.trim().length < 8) {
-      return res.status(400).json({
-        field: "password",
-        message: "Password must be at least 8 characters",
-      });
-    }
 
     const user = await User.findOne({
       resetPasswordToken: token,
@@ -648,14 +617,11 @@ const resetPassword = async (req, res) => {
       message: "Password reset successfully",
     });
   } catch (error) {
-    return res.status(500).json({
-      field: "password",
-      message: error.message,
-    });
+    next(error);
   }
 };
-  
-const verifyResetToken = async (req, res) => {
+
+const verifyResetToken = async (req, res, next) => {
   try {
     const { token } = req.params;
 
@@ -678,14 +644,11 @@ const verifyResetToken = async (req, res) => {
       message: "Token is valid",
     });
   } catch (error) {
-    return res.status(500).json({
-      valid: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
-const resendVerificationEmail = async (req, res) => {
+const resendVerificationEmail = async (req, res, next) => {
   try {
     const { email, token } = req.body;
 
@@ -752,13 +715,12 @@ const resendVerificationEmail = async (req, res) => {
             verifyUrl: verificationLink,
           }),
         );
-        console.log(
+        logger.info(
           `✅ [Resend Verification]: Link dispatched to new email (${user.pendingEmail})`,
         );
       } catch (err) {
-        console.error(
-          "❌ [Resend Verification Error]: Failed to send to new email:",
-          err.message,
+        logger.error(
+          `❌ [Resend Verification Error]: Failed to send to new email: ${err.message}`,
         );
       }
 
@@ -773,13 +735,12 @@ const resendVerificationEmail = async (req, res) => {
             changedBy: "an Administrator",
           }),
         );
-        console.log(
+        logger.info(
           `✅ [Resend Verification]: Security alert sent to old email (${user.email})`,
         );
       } catch (err) {
-        console.error(
-          "❌ [Resend Verification Error]: Failed to send old email notice:",
-          err.message,
+        logger.error(
+          `❌ [Resend Verification Error]: Failed to send old email notice: ${err.message}`,
         );
       }
 
@@ -799,7 +760,7 @@ const resendVerificationEmail = async (req, res) => {
         }),
       );
     } catch (err) {
-      console.error("❌ [Resend Verification Error]:", err.message);
+      logger.error(`❌ [Resend Verification Error]: ${err.message}`);
     }
 
     return res.status(200).json({
@@ -807,11 +768,11 @@ const resendVerificationEmail = async (req, res) => {
       message: `A fresh verification link has been sent to ${user.email}. Please check your inbox and spam folder.`,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const getInviteDetails = async (req, res) => {
+const getInviteDetails = async (req, res, next) => {
   try {
     const rawToken = (req.params.token || "").trim();
     if (!rawToken) {
@@ -860,11 +821,11 @@ const getInviteDetails = async (req, res) => {
       expiresAt: user.inviteTokenExpire,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const acceptInvite = async (req, res) => {
+const acceptInvite = async (req, res, next) => {
   try {
     const rawToken = (req.params.token || "").trim();
     if (!rawToken) {
@@ -915,12 +876,11 @@ const acceptInvite = async (req, res) => {
           "Invalid or already used invitation link. If you already activated your account, you can sign in directly.",
       });
     }
-
     if (user.inviteTokenExpire && user.inviteTokenExpire < new Date()) {
       return res.status(410).json({
         isExpired: true,
         message:
-          "This invitation link has expired. Please contact your administrator to receive a fresh invitation.",
+          "This invitation link has expired. Please contact your administrator.",
       });
     }
 
@@ -946,7 +906,7 @@ const acceptInvite = async (req, res) => {
         }),
       );
     } catch (mailErr) {
-      console.error("⚠️ [Welcome Email Failed]:", mailErr.message);
+      logger.error(`⚠️ [Welcome Email Failed]: ${mailErr.message}`);
     }
 
     if (user.invitedBy) {
@@ -968,11 +928,91 @@ const acceptInvite = async (req, res) => {
         "Your invitation has been accepted and password set! You can now sign in.",
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
+  }
+};
+const verifyEmail = async (req, res, next) => {
+  try {
+    const { token } = req.params;
+
+    const user = await User.findOne({ verificationToken: token });
+
+    if (!user) {
+      return res.status(400).json({
+        message: "Invalid verification link. Please request a new one.",
+      });
+    }
+
+    if (
+      user.verificationTokenExpire &&
+      user.verificationTokenExpire < new Date()
+    ) {
+      return res.status(410).json({
+        message: "This verification link has expired (valid for 72 hours).",
+        isExpired: true,
+        hasPendingEmail: !!user.pendingEmail,
+      });
+    }
+
+    const previousEmail = user.email;
+    const isPendingEmailUpdate = !!user.pendingEmail;
+    const confirmedNewEmail = user.pendingEmail;
+
+    if (isPendingEmailUpdate) {
+      user.email = confirmedNewEmail;
+      user.pendingEmail = null;
+      user.emailChangeOtp = null;
+      user.emailChangeOtpExpire = null;
+
+      await Session.deleteMany({ userId: user._id }).catch(() => {});
+    }
+
+    user.isVerified = true;
+    if (!user.status) {
+      user.status = "active";
+    }
+    user.verificationToken = undefined;
+    user.verificationTokenExpire = undefined;
+    await user.save();
+
+    if (isPendingEmailUpdate) {
+      sendEmail(
+        confirmedNewEmail,
+        "Email Address Successfully Updated - UserHub",
+        emailTemplates.emailChangeSuccessTemplate({
+          name: user.name,
+          newEmail: confirmedNewEmail,
+        }),
+      ).catch((err) =>
+        logger.error(`Error sending update success notice: ${err.message}`),
+      );
+
+      sendEmail(
+        previousEmail,
+        "[Security Notice] Your UserHub account email has been changed",
+        emailTemplates.oldEmailChangeNoticeTemplate({
+          name: user.name,
+          oldEmail: previousEmail,
+          newEmail: confirmedNewEmail,
+          changedBy: "an Administrator",
+        }),
+      ).catch((err) =>
+        logger.error(`Error sending old email notice: ${err.message}`),
+      );
+    }
+
+    return res.status(200).json({
+      message: isPendingEmailUpdate
+        ? `Your email address has been successfully verified and updated to ${confirmedNewEmail}!`
+        : "Email verified successfully!",
+    });
+  } catch (error) {
+    next(error);
   }
 };
 
 module.exports = {
+  verifyEmail,
   checkEmailAvailability,
   registeruser,
   loginuser,

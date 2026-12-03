@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const verifyToken = require("../middleware/verifytoken");
+const verifyToken = require("../middleware/verifyToken");
 const { notificationLimiter } = require("../middleware/rateLimiter");
 const {
   getNotifications,

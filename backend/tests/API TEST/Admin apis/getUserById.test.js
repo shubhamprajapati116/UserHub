@@ -63,6 +63,6 @@ describe("GET /api/admin/users/:id", () => {
     const res = await request(app)
       .get("/api/admin/users/not-an-id")
       .set("Authorization", `Bearer ${token}`);
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(400);
   });
 });

@@ -1,5 +1,5 @@
 const Notification = require("../models/notification");
-
+const logger = require("../utils/logger");
 const getSessionNotificationFilter = (
   userId,
   currentSessionId,
@@ -23,7 +23,7 @@ const getSessionNotificationFilter = (
   return { userId };
 };
 
-const getNotifications = async (req, res) => {
+const getNotifications = async (req, res, next) => {
   try {
     const userId = req.user.id;
     const currentSessionId = req.user.sessionId;
@@ -49,14 +49,11 @@ const getNotifications = async (req, res) => {
       unreadCount,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };  
 
-const markAsRead = async (req, res) => {
+const markAsRead = async (req, res, next) => {
   try {
     const { id } = req.params;
     const notification = await Notification.findOneAndUpdate(
@@ -83,14 +80,11 @@ const markAsRead = async (req, res) => {
       unreadCount,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+   next(error);
   }
 };
 
-const markAllAsRead = async (req, res) => {
+const markAllAsRead = async (req, res, next) => {
   try {
     const filter = getSessionNotificationFilter(
       req.user.id,
@@ -108,14 +102,11 @@ const markAllAsRead = async (req, res) => {
       unreadCount: 0,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
-const deleteNotification = async (req, res) => {
+const deleteNotification = async (req, res, next) => {
   try {
     const { id } = req.params;
     const filter = getSessionNotificationFilter(
@@ -146,14 +137,11 @@ const deleteNotification = async (req, res) => {
       unreadCount,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 
-const clearAllNotifications = async (req, res) => {
+const clearAllNotifications = async (req, res, next) => {
   try {
     const filter = getSessionNotificationFilter(
       req.user.id,
@@ -168,10 +156,7 @@ const clearAllNotifications = async (req, res) => {
       unreadCount: 0,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    next(error);
   }
 };
 

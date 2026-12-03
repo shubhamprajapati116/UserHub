@@ -75,7 +75,8 @@ module.exports = {
                   enum: ["low", "normal", "high", "urgent"],
                   default: "normal",
                   example: "high",
-                  description: "Optional ticket priority (defaults to 'normal')",
+                  description:
+                    "Optional ticket priority (defaults to 'normal')",
                 },
                 subject: {
                   type: "string",

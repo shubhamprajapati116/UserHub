@@ -25,13 +25,10 @@ const apirequest = async (url, options = {}) => {
       headers["x-device-id"] = deviceId;
     }
 
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL}${url}`,
-      {
-        ...options,
-        headers,
-      },
-    );
+    const response = await fetch(`${import.meta.env.VITE_API_URL}${url}`, {
+      ...options,
+      headers,
+    });
 
     const text = await response.text();
 
@@ -90,7 +87,7 @@ const apirequest = async (url, options = {}) => {
       error.name === "TypeError" ||
       error?.message === "Failed to fetch" ||
       error?.message?.includes("fetch")
-    ) {
+    )  {
       const networkError = {
         message:
           "Unable to connect to the server. Please try again in a few moments.",

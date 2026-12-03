@@ -3,7 +3,7 @@ const path = require("path");
 const fs = require("fs");
 
 const uploadDir = path.join(__dirname, "../uploads");
-console.log("Upload directory:", uploadDir);
+
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
@@ -36,7 +36,7 @@ const fileFilter = (req, file, cb) => {
     cb(null, true);
   } else {
     const error = new Error(
-      "Invalid file type. Only JPG, JPEG, PNG, and WEBP images are allowed."
+      "Invalid file type. Only JPG, JPEG, PNG, and WEBP images are allowed.",
     );
     error.code = "INVALID_FILE_TYPE";
     cb(error, false);

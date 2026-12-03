@@ -2,7 +2,7 @@
 import { Navigate } from "react-router-dom";
 import { observer } from "mobx-react-lite";
 import { useStore } from "../stores/StoreContext";
-import FullScreenLoader from "../components/FullscreenLoader/FullscreenLoader";
+import FullScreenLoader from "./FullscreenLoader/FullscreenLoader";
 
 function ProtectedRoute({ children }) {
   const { userStore } = useStore();

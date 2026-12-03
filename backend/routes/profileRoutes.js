@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const upload = require("../middleware/upload");
-const verifyToken = require("../middleware/verifytoken");
+const verifyToken = require("../middleware/verifyToken");
 const {
   authLimiter,
   emailLimiter,
@@ -28,7 +28,7 @@ const {
 
 const {
   resendPendingEmailVerification,
-} = require("../controllers/usercontroller");
+} = require("../controllers/adminController");
 
 router.get("/profile", verifyToken, userApiLimiter, getProfile);
 router.put(

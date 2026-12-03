@@ -89,7 +89,7 @@ class UserStore {
     return Boolean(localStorage.getItem("token") && this.currentUser);
   }
 
-  get user() {
+  get user() { 
     return this.currentUser;
   }
 
@@ -322,7 +322,7 @@ class UserStore {
         params.timeframe = timeframe;
       }
       const queryParams = new URLSearchParams(params).toString();
-      console.log(queryParams);
+    
 
       const response = await apirequest(`/api/admin/users?${queryParams}`, {
         headers: getAuthHeaders(),
@@ -336,7 +336,10 @@ class UserStore {
           this.systemTotalUsers =
             response.systemTotalUsers ?? response.totalUsers ?? 0;
           this.totalInList =
-            response.totalInList ?? response.totalCount ?? response.users?.length ?? 0;
+            response.totalInList ??
+            response.totalCount ??
+            response.users?.length ??
+            0;
           this.stats = response.stats || null;
         });
       }
@@ -1043,7 +1046,6 @@ class UserStore {
     }
   }
 
-
   async adminUpdateUserStatus(userId, status, reason = "") {
     if (this.loading.updateUserStatus) return;
     this.loading.updateUserStatus = true;
@@ -1094,7 +1096,6 @@ class UserStore {
       runInAction(() => {
         this.error = error;
       });
-
       throw error;
     } finally {
       runInAction(() => {

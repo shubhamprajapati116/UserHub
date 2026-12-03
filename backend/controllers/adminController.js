@@ -13,8 +13,8 @@ const createNotification = require("../utils/createNotification");
 const emailTemplates = require("../utils/emailTemplates");
 const { deleteFile, deleteMultipleFiles } = require("../utils/fileHelper");
 const { validateEmailDeliverability } = require("../utils/emailValidator");
-
-const addUser = async (req, res) => {
+const logger = require("../utils/logger");
+const addUser = async (req, res, next) => {
   try {
     const { error } = inviteUserSchema.validate(req.body);
 
@@ -122,13 +122,12 @@ const addUser = async (req, res) => {
           expiresAtStr,
         }),
       );
-      console.log(`✅ [Invite Dispatched]: Sent to ${user.email}`);
+      logger.info(`✅ [Invite Dispatched]: Sent to ${user.email}`);
     } catch (mailErr) {
       deliveryStatus = "failed";
       deliveryError = mailErr.message || "Failed to deliver email";
-      console.error(
-        `❌ [Invite Dispatch Failed for ${user.email}]:`,
-        mailErr.message,
+      logger.error(
+        `❌ [Invite Dispatch Failed for ${user.email}]: ${mailErr.message}`,
       );
     }
 
@@ -161,17 +160,15 @@ const addUser = async (req, res) => {
     });
   } catch (error) {
     if (req.file) deleteFile(req.file.filename);
-    return res.status(500).json({
-      message: error.message,
-    });
+    next(error);
   }
 };
 
-const getUsers = async (req, res) => {
+const getUsers = async (req, res, next) => {
   try {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 5;
-    const currentUserId = req.user?.id || req.user?._id; 
+    const currentUserId = req.user?.id || req.user?._id;
     const search = req.query.search || "";
     const role = req.query.role || "";
     const gender = req.query.gender || "";
@@ -374,11 +371,11 @@ const getUsers = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const getAdminStats = async (req, res) => {
+const getAdminStats = async (req, res, next) => {
   try {
     const query = {};
 
@@ -451,11 +448,11 @@ const getAdminStats = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const deleteuser = async (req, res) => {
+const deleteuser = async (req, res, next) => {
   try {
     const currentUserId = req.user?.id || req.user?._id;
     if (currentUserId && String(currentUserId) === String(req.params.id)) {
@@ -486,11 +483,11 @@ const deleteuser = async (req, res) => {
       message: "user deleted successfully",
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const updateuser = async (req, res) => {
+const updateuser = async (req, res, next) => {
   try {
     const { error } = updateUserSchema.validate(req.body);
 
@@ -645,13 +642,12 @@ const updateuser = async (req, res) => {
             verifyUrl,
           }),
         );
-        console.log(
+        logger.info(
           `✅ [Admin Email Change]: Verification link sent to new email (${requestedEmail})`,
         );
       } catch (err) {
-        console.error(
-          "❌ [Admin Email Change Error]: Failed to send to new email:",
-          err.message,
+        logger.error(
+          `❌ [Admin Email Change Error]: Failed to send to new email:  ${err.message}`,
         );
       }
 
@@ -666,13 +662,12 @@ const updateuser = async (req, res) => {
             changedBy: "an Administrator",
           }),
         );
-        console.log(
+        logger.info(
           `✅ [Admin Email Change]: Security alert sent to old email (${previousUser.email})`,
         );
       } catch (err) {
-        console.error(
-          "❌ [Admin Email Change Error]: Failed to send old email notice:",
-          err.message,
+        logger.error(
+          `❌ [Admin Email Change Error]: Failed to send security alert to old email: ${err.message}`,
         );
       }
 
@@ -711,13 +706,11 @@ const updateuser = async (req, res) => {
     });
   } catch (error) {
     if (req.file) deleteFile(req.file.filename);
-    return res.status(500).json({
-      message: error.message,
-    });
+    next(error);
   }
 };
 
-const getUserById = async (req, res) => {
+const getUserById = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id).select(
       "-password -resetPasswordToken -resetPasswordExpire",
@@ -751,13 +744,11 @@ const getUserById = async (req, res) => {
 
     return res.status(200).json(userObj);
   } catch (error) {
-    return res.status(500).json({
-      message: error.message,
-    });
+    next(error);
   }
 };
 
-const makeAdmin = async (req, res) => {
+const makeAdmin = async (req, res, next) => {
   try {
     const targetuser = await User.findById(req.params.id);
 
@@ -809,13 +800,11 @@ const makeAdmin = async (req, res) => {
       user,
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    next(error);
   }
 };
 
-const resendPendingEmailVerification = async (req, res) => {
+const resendPendingEmailVerification = async (req, res, next) => {
   try {
     const targetUserId = req.params.id || req.user.id;
     const user = await User.findById(targetUserId);
@@ -862,22 +851,22 @@ const resendPendingEmailVerification = async (req, res) => {
           verifyUrl,
         }),
       );
-      console.log(
+      logger.info(
         `✅ [Resend Verification]: Link dispatched to ${user.pendingEmail}`,
       );
     } catch (err) {
-      console.error("❌ [Resend Verification Error]:", err.message);
+      logger.error(`❌ [Resend Verification Error]: ${err.message}`);
     }
 
     return res.status(200).json({
       message: `A new verification link has been sent to ${user.pendingEmail}. It will expire in 72 hours.`,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const cancelPendingEmailChange = async (req, res) => {
+const cancelPendingEmailChange = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id);
     if (!user) {
@@ -901,11 +890,11 @@ const cancelPendingEmailChange = async (req, res) => {
       message: `Pending email change request to ${cancelledEmail} has been cancelled.`,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const bulkDeleteUsers = async (req, res) => {
+const bulkDeleteUsers = async (req, res, next) => {
   try {
     const { userIds } = req.body;
     if (!Array.isArray(userIds) || userIds.length === 0) {
@@ -936,11 +925,11 @@ const bulkDeleteUsers = async (req, res) => {
       deletedCount: result.deletedCount,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const bulkUpdateRole = async (req, res) => {
+const bulkUpdateRole = async (req, res, next) => {
   try {
     const { userIds, role } = req.body;
     if (!Array.isArray(userIds) || userIds.length === 0) {
@@ -976,11 +965,11 @@ const bulkUpdateRole = async (req, res) => {
       modifiedCount: result.modifiedCount,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const getUserGrowthAnalytics = async (req, res) => {
+const getUserGrowthAnalytics = async (req, res, next) => {
   try {
     const { timeframe = "30d" } = req.query;
     const now = new Date();
@@ -1166,11 +1155,11 @@ const getUserGrowthAnalytics = async (req, res) => {
       timeline: timelineData,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const revokeUserSessions = async (req, res) => {
+const revokeUserSessions = async (req, res, next) => {
   try {
     const { id } = req.params;
 
@@ -1201,9 +1190,8 @@ const revokeUserSessions = async (req, res) => {
         sessionCount: deleteResult.deletedCount || 0,
       }),
     ).catch((err) =>
-      console.error(
-        "Error sending session revocation alert email:",
-        err.message,
+      logger.error(
+        `Error sending session revocation alert email: ${err.message}`,
       ),
     );
 
@@ -1221,11 +1209,11 @@ const revokeUserSessions = async (req, res) => {
       terminatedCount: deleteResult.deletedCount || 0,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const updateUserStatus = async (req, res) => {
+const updateUserStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { status, reason } = req.body;
@@ -1308,11 +1296,11 @@ const updateUserStatus = async (req, res) => {
       },
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const validateInviteEmail = async (req, res) => {
+const validateInviteEmail = async (req, res, next) => {
   try {
     const rawEmail = (req.body?.email || "").trim().toLowerCase();
     if (!rawEmail) {
@@ -1353,11 +1341,11 @@ const validateInviteEmail = async (req, res) => {
       isPendingInvite: false,
     });
   } catch (error) {
-    return res.status(500).json({ valid: false, message: error.message });
+    next(error);
   }
 };
 
-const resendInvite = async (req, res) => {
+const resendInvite = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id);
     if (!user) {
@@ -1427,13 +1415,12 @@ const resendInvite = async (req, res) => {
           expiresAtStr,
         }),
       );
-      console.log(`✅ [Invite Resent]: Dispatched to ${user.email}`);
+      logger.info(`✅ [Invite Resent]: Dispatched to ${user.email}`);
     } catch (mailErr) {
       deliveryStatus = "failed";
       deliveryError = mailErr.message || "Failed to deliver email";
-      console.error(
-        `❌ [Invite Resend Failed for ${user.email}]:`,
-        mailErr.message,
+      logger.error(
+        `❌ [Invite Resend Failed for ${user.email}]: ${mailErr.message}`,
       );
     }
 
@@ -1451,11 +1438,11 @@ const resendInvite = async (req, res) => {
       expiresAt: inviteTokenExpire,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const cancelInvite = async (req, res) => {
+const cancelInvite = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id);
     if (!user) {
@@ -1481,7 +1468,7 @@ const cancelInvite = async (req, res) => {
       message: `Invitation for ${targetEmail} has been cancelled and removed.`,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 

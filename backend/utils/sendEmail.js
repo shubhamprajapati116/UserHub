@@ -1,6 +1,7 @@
 require("dotenv").config();
 const nodemailer = require("nodemailer");
 const dns = require("dns");
+const logger = require("./logger");
 
 if (dns.setDefaultResultOrder) {
   dns.setDefaultResultOrder("ipv4first");
@@ -47,7 +48,7 @@ try {
     });
   };
 } catch (e) {
-  console.warn("⚠️ [sendEmail warning]: Unable to patch resolveHostname:", e.message);
+  logger.warn(`⚠️ [sendEmail warning]: Unable to patch resolveHostname: ${e.message}`);
 }
 
 const transporter = nodemailer.createTransport({
@@ -69,7 +70,7 @@ const transporter = nodemailer.createTransport({
 
 const sendEmail = async (to, subject, html) => {
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    console.error("❌ [sendEmail Error]: EMAIL_USER or EMAIL_PASS not configured in .env");
+    logger.error("❌ [sendEmail Error]: EMAIL_USER or EMAIL_PASS not configured in .env");
     return;
   }
 
@@ -80,10 +81,10 @@ const sendEmail = async (to, subject, html) => {
       subject,
       html,
     });
-    console.log(`📧 [Email Sent]: To ${to} (${info.messageId})`);
+    logger.info(`📧 [Email Sent]: To ${to} (${info.messageId})`);
     return info;
   } catch (error) {
-    console.error(`❌ [sendEmail Failed for ${to}]:`, error.message);
+    logger.error(`❌ [sendEmail Failed for ${to}]: ${error.message}`);
     throw error;
   }
 };

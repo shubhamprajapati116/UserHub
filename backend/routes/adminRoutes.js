@@ -1,8 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const upload = require("../middleware/upload");
-const verifyToken = require("../middleware/verifytoken");
-const verifyAdmin = require("../middleware/VerifyAdmin");
+const verifyToken = require("../middleware/verifyToken");
+const verifyAdmin = require("../middleware/verifyAdmin");
 const { emailLimiter } = require("../middleware/rateLimiter");
 
 const {
@@ -45,6 +45,7 @@ router.post(
   verifyAdmin,
   bulkDeleteUsers,
 );
+
 router.put(
   "/api/admin/users/bulk-role",
   verifyToken,

@@ -6,24 +6,25 @@ jest.mock("nodemailer", () => ({
   })),
 }));
 
+const logger = require("../../../utils/logger");
 const sendEmail = require("../../../utils/sendEmail");
 
 describe("sendEmail Utility Unit Tests (utils/sendEmail.js)", () => {
   let originalEnv;
-  let consoleErrorSpy;
-  let consoleLogSpy;
+  let loggerErrorSpy;
+  let loggerInfoSpy;
 
   beforeEach(() => {
     jest.clearAllMocks();
     originalEnv = { ...process.env };
-    consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-    consoleLogSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+    loggerErrorSpy = jest.spyOn(logger, "error").mockImplementation(() => {});
+    loggerInfoSpy = jest.spyOn(logger, "info").mockImplementation(() => {});
   });
 
   afterEach(() => {
     process.env = originalEnv;
-    consoleErrorSpy.mockRestore();
-    consoleLogSpy.mockRestore();
+    loggerErrorSpy.mockRestore();
+    loggerInfoSpy.mockRestore();
   });
 
   test("TC_01: EMAIL_USER ya EMAIL_PASS missing hone par error log karke safely return hona chahiye", async () => {
@@ -38,7 +39,7 @@ describe("sendEmail Utility Unit Tests (utils/sendEmail.js)", () => {
 
     expect(res).toBeUndefined();
     expect(mockSendMail).not.toHaveBeenCalled();
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
+    expect(loggerErrorSpy).toHaveBeenCalledWith(
       expect.stringContaining(
         "EMAIL_USER or EMAIL_PASS not configured in .env",
       ),
@@ -65,7 +66,7 @@ describe("sendEmail Utility Unit Tests (utils/sendEmail.js)", () => {
       html: "<h1>Welcome</h1>",
     });
     expect(res).toEqual(fakeInfo);
-    expect(consoleLogSpy).toHaveBeenCalledWith(
+    expect(loggerInfoSpy).toHaveBeenCalledWith(
       expect.stringContaining("Email Sent"),
     );
   });
@@ -80,9 +81,10 @@ describe("sendEmail Utility Unit Tests (utils/sendEmail.js)", () => {
       sendEmail("fail@domain.com", "Subject", "<p>Content</p>"),
     ).rejects.toThrow("SMTP server connection timeout");
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
-      expect.stringContaining("sendEmail Failed for fail@domain.com"),
-      "SMTP server connection timeout",
+    expect(loggerErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "sendEmail Failed for fail@domain.com]: SMTP server connection timeout",
+      ),
     );
   });
 });

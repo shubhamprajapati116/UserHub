@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -143,6 +144,7 @@ function AppLayout({ children, title, subtitle, breadcrumbs }) {
       try {
         localStorage.setItem("userhub_sidebar_collapsed", String(next));
       } catch {
+        console.log("ignore localStorage error");
       }
       return next;
     });
@@ -190,6 +192,7 @@ function AppLayout({ children, title, subtitle, breadcrumbs }) {
     );
   };
 
+  
   const navItems = [
     ...(role === "admin"
       ? [
@@ -259,6 +262,7 @@ function AppLayout({ children, title, subtitle, breadcrumbs }) {
         },
       });
     } catch {
+      console.log("ignore logout error");
     }
 
     localStorage.removeItem("token");

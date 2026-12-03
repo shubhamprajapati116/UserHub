@@ -1,4 +1,3 @@
-
 import "./UserActionMenu.css";
 import { useState, useLayoutEffect, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -71,10 +70,10 @@ function UserActionMenu({
           newStatus === "active"
             ? "reactivated"
             : newStatus === "suspended"
-            ? "suspended"
-            : "banned";
+              ? "suspended"
+              : "banned";
         toast.success(
-          res?.message || `User account has been ${actionLabel} successfully!`
+          res?.message || `User account has been ${actionLabel} successfully!`,
         );
       } else {
         toast.info(`Status updated to ${newStatus}`);
@@ -102,9 +101,11 @@ function UserActionMenu({
     const SAFE_LEFT = 10;
     const SAFE_RIGHT = 14;
 
-    const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - SAFE_BOTTOM - 6);
+    const spaceBelow = Math.max(
+      0,
+      window.innerHeight - rect.bottom - SAFE_BOTTOM - 6,
+    );
     const spaceAbove = Math.max(0, rect.top - SAFE_TOP - 6);
-
     const openUpwards = spaceBelow < 220 && spaceAbove > spaceBelow;
 
     let top;
@@ -140,7 +141,7 @@ function UserActionMenu({
       placement,
     };
   };
-
+  
   const [position, setPosition] = useState({
     top: 72,
     left: 0,
@@ -150,6 +151,7 @@ function UserActionMenu({
 
   useLayoutEffect(() => {
     setPosition(calculatePosition());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reference, user]);
 
   useEffect(() => {
@@ -163,7 +165,7 @@ function UserActionMenu({
         onClose();
       }
     }
-
+    
     function handleScroll(e) {
       if (
         menuRef.current &&
@@ -185,7 +187,10 @@ function UserActionMenu({
     }
 
     document.addEventListener("mousedown", handleClickOutside);
-    window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+      capture: true,
+    });
     window.addEventListener("resize", handleResize, { passive: true });
     document.addEventListener("keydown", handleKeyDown);
 
@@ -208,13 +213,14 @@ function UserActionMenu({
       : `${import.meta.env.VITE_API_URL}/uploads/${userPhoto}`
     : null;
 
-  const initials = (user?.name || "U")
-    .split(" ")
-    .filter(Boolean)
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase() || "U";
+  const initials =
+    (user?.name || "U")
+      .split(" ")
+      .filter(Boolean)
+      .map((n) => n[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "U";
 
   return createPortal(
     <div
@@ -321,13 +327,11 @@ function UserActionMenu({
                     user._id,
                   );
                   toast.success(
-                    res?.message ||
-                      "Verification link resent successfully!",
+                    res?.message || "Verification link resent successfully!",
                   );
                 } catch (err) {
                   toast.error(
-                    err?.message ||
-                      "Failed to resend verification link",
+                    err?.message || "Failed to resend verification link",
                   );
                 }
               }}
@@ -338,7 +342,7 @@ function UserActionMenu({
               </div>
               <span className="uam-item-label">Resend Verification Link</span>
             </button>
-
+            
             <button
               type="button"
               className="uam-item"
@@ -346,15 +350,12 @@ function UserActionMenu({
                 e.stopPropagation();
                 onClose();
                 try {
-                  const res =
-                    await userStore.cancelAdminPendingEmailChange(user._id);
-                  toast.info(
-                    res?.message || "Pending email change cancelled.",
+                  const res = await userStore.cancelAdminPendingEmailChange(
+                    user._id,
                   );
+                  toast.info(res?.message || "Pending email change cancelled.");
                 } catch (err) {
-                  toast.error(
-                    err?.message || "Failed to cancel email change",
-                  );
+                  toast.error(err?.message || "Failed to cancel email change");
                 }
               }}
               disabled={userStore?.loading?.cancelEmailChange}
@@ -384,9 +385,7 @@ function UserActionMenu({
                     res?.message || "Invitation resent successfully!",
                   );
                 } catch (err) {
-                  toast.error(
-                    err?.message || "Failed to resend invitation",
-                  );
+                  toast.error(err?.message || "Failed to resend invitation");
                 }
               }}
               disabled={userStore?.loading?.resendInvite}
@@ -411,9 +410,7 @@ function UserActionMenu({
                   const res = await userStore.cancelInvite(user._id);
                   toast.info(res?.message || "Invitation cancelled.");
                 } catch (err) {
-                  toast.error(
-                    err?.message || "Failed to cancel invitation",
-                  );
+                  toast.error(err?.message || "Failed to cancel invitation");
                 }
               }}
               disabled={userStore?.loading?.cancelInvite}
@@ -457,7 +454,7 @@ function UserActionMenu({
           </div>
         </>
       )}
-
+      
       {!isSelf && user.role !== "admin" && user.inviteStatus !== "pending" && (
         <>
           <div className="uam-divider"></div>
@@ -467,7 +464,9 @@ function UserActionMenu({
                 type="button"
                 className="uam-item reactivate"
                 onClick={(e) => handleUpdateStatus(e, "active")}
-                disabled={isUpdatingStatus || userStore?.loading?.updateUserStatus}
+                disabled={
+                  isUpdatingStatus || userStore?.loading?.updateUserStatus
+                }
                 title="Reactivate this user account and restore login access"
               >
                 <div className="uam-icon-box reactivate">
@@ -482,7 +481,9 @@ function UserActionMenu({
                 type="button"
                 className="uam-item suspend"
                 onClick={(e) => handleUpdateStatus(e, "suspended")}
-                disabled={isUpdatingStatus || userStore?.loading?.updateUserStatus}
+                disabled={
+                  isUpdatingStatus || userStore?.loading?.updateUserStatus
+                }
                 title="Temporarily suspend user account without deleting data"
               >
                 <div className="uam-icon-box suspend">
@@ -499,7 +500,9 @@ function UserActionMenu({
                 type="button"
                 className="uam-item ban"
                 onClick={(e) => handleUpdateStatus(e, "banned")}
-                disabled={isUpdatingStatus || userStore?.loading?.updateUserStatus}
+                disabled={
+                  isUpdatingStatus || userStore?.loading?.updateUserStatus
+                }
                 title="Permanently ban user account from logging in"
               >
                 <div className="uam-icon-box ban">
@@ -553,7 +556,9 @@ function UserActionMenu({
             }
           }}
           disabled={isSelf || userStore?.loading?.deleteUser}
-          title={isSelf ? "You cannot delete your own account" : "Delete this user"}
+          title={
+            isSelf ? "You cannot delete your own account" : "Delete this user"
+          }
         >
           <div className="uam-icon-box delete">
             <FiTrash2 size={12} />
@@ -562,8 +567,8 @@ function UserActionMenu({
             {isSelf
               ? "Cannot Delete Self"
               : userStore?.loading?.deleteUser
-              ? "Deleting..."
-              : "Delete User"}
+                ? "Deleting..."
+                : "Delete User"}
           </span>
         </button>
       </div>

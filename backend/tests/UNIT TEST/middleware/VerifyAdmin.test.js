@@ -1,7 +1,7 @@
 jest.mock("../../../models/user");
 
 const User = require("../../../models/user");
-const verifyAdmin = require("../../../middleware/VerifyAdmin");
+const verifyAdmin = require("../../../middleware/verifyAdmin");
 
 describe("verifyAdmin Middleware Unit Tests (middleware/VerifyAdmin.js)", () => {
   let req;
@@ -58,18 +58,14 @@ describe("verifyAdmin Middleware Unit Tests (middleware/VerifyAdmin.js)", () => 
     expect(res.status).not.toHaveBeenCalled();
   });
 
-  test("TC_05: req.user missing hone par (invalid auth context) 500 error handle hona chahiye", async () => {
+  test("TC_05: req.user missing hone par (invalid auth context) 400 error handle hona chahiye", async () => {
     req = {};
 
     await verifyAdmin(req, res, next);
 
     expect(User.findById).not.toHaveBeenCalled();
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: expect.any(String),
-      }),
-    );
-    expect(next).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledWith(expect.any(Error));
+    expect(res.status).not.toHaveBeenCalled();
   });
 });

@@ -530,6 +530,20 @@ module.exports = {
             },
           },
         },
+        400: {
+          description: "Email is missing or empty",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/ErrorResponse",
+              },
+              example: {
+                field: "email",
+                message: "Email is required",
+              },
+            },
+          },
+        },
         404: {
           description: "User not found",
           content: {
@@ -1435,3 +1449,6 @@ module.exports = {
     },
   },
 };
+
+
+// ab muje ye  bataao ki ksis ek api ke sabhi response likhne chahiye ya  nahi , ya fir kya kisi ek api ke ek status code ke bhi sabhi respose sabhi ilkhne chahiye , aur muje ye batao ki humne  kuch response me schema likha hai aur kuch me nai likha hai to uska kya? kya schema likhna jaruri hai response me.?

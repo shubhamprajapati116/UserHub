@@ -37,7 +37,7 @@ const swaggerSpec = {
   ],
   components: {
     securitySchemes: {
-      bearerAuth: {
+      bearerAuzzth: {
         type: "http",
         scheme: "bearer",
         bearerFormat: "JWT",

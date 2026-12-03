@@ -1,18 +1,19 @@
 jest.mock("../../../models/notification");
 
 const Notification = require("../../../models/notification");
+const logger = require("../../../utils/logger");
 const createNotification = require("../../../utils/createNotification");
 
 describe("createNotification Utility Unit Tests (utils/createNotification.js)", () => {
-  let consoleErrorSpy;
+  let loggerErrorSpy;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    loggerErrorSpy = jest.spyOn(logger, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {
-    consoleErrorSpy.mockRestore();
+    loggerErrorSpy.mockRestore();
   });
 
   test("TC_01: userId missing hone par null return hona chahiye aur Notification.create call nahi hona chahiye", async () => {
@@ -110,9 +111,8 @@ describe("createNotification Utility Unit Tests (utils/createNotification.js)", 
     });
 
     expect(res).toBeNull();
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
-      "❌ Failed to create in-app notification:",
-      "Mongo connection dropped",
+    expect(loggerErrorSpy).toHaveBeenCalledWith(
+      "❌ Failed to create in-app notification: Mongo connection dropped",
     );
   });
 });

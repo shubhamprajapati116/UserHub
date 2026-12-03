@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const logger = require("./logger");
 
 const deleteFile = (filename) => {
   if (!filename || typeof filename !== "string") return;
@@ -19,9 +20,8 @@ const deleteFile = (filename) => {
 
   fs.unlink(filePath, (err) => {
     if (err && err.code !== "ENOENT") {
-      console.error(
-        `⚠️ [File Cleanup Error for ${safeFilename}]:`,
-        err.message,
+      logger.error(
+        `⚠️ [File Cleanup Error for ${safeFilename}]: ${err.message}`,
       );
     }
   });

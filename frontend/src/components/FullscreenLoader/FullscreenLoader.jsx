@@ -1,5 +1,4 @@
-import "./FullScreenLoader.css";
-
+import "./fullscreenLoader.css";
 function FullScreenLoader() {
   return (
     <div className="fullscreen-loader">

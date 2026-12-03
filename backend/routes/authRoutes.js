@@ -19,9 +19,10 @@ const {
   resendVerificationEmail,
   getInviteDetails,
   acceptInvite,
-} = require("../controllers/Authcontroller");
+  verifyEmail,
+} = require("../controllers/authController");
 
-const { verifyEmail } = require("../controllers/usercontroller");
+
 
 router.post("/check-email", checkEmailAvailability);
 

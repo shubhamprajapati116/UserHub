@@ -5,7 +5,7 @@ jest.mock("../../../models/user");
 const jwt = require("jsonwebtoken");
 const Session = require("../../../models/session");
 const User = require("../../../models/user");
-const verifyToken = require("../../../middleware/verifytoken");
+const verifyToken = require("../../../middleware/verifyToken");
 
 describe("verifyToken Middleware Unit Tests (middleware/verifytoken.js)", () => {
   let req;

@@ -1,3 +1,4 @@
+/* eslint-disable no-empty */
 let isPreloaded = false;
 
 export function preloadAuthBanner() {
@@ -37,12 +38,13 @@ export function preloadAuthBanner() {
         })
         .catch(() => {});
     }
-  } catch {
-  }
+  } catch {}
 }
-
 export function isAuthBannerReady() {
-  if (isPreloaded || (typeof window !== "undefined" && window.__AUTH_BANNER_PRELOADED__)) {
+  if (
+    isPreloaded ||
+    (typeof window !== "undefined" && window.__AUTH_BANNER_PRELOADED__)
+  ) {
     return true;
   }
   if (typeof Image !== "undefined") {

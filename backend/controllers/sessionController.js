@@ -1,7 +1,8 @@
 const Session = require("../models/session");
 const User = require("../models/user");
+const logger = require("../utils/logger");
 
-const getSessions = async (req, res) => {
+const getSessions = async (req, res, next) => {
   try {
     const currentSessionId = req.user.sessionId;
 
@@ -23,13 +24,11 @@ const getSessions = async (req, res) => {
 
     res.status(200).json(formattedSessions);
   } catch (error) {
-    res.status(500).json({
-      message: "Something went wrong",
-    });
+    next(error);
   }
 };
 
-const logoutSession = async (req, res) => {
+const logoutSession = async (req, res, next) => {
   try {
     const { sessionId } = req.params;
 
@@ -68,13 +67,11 @@ const logoutSession = async (req, res) => {
       message: "Session revoked successfully",
     });
   } catch (error) {
-    return res.status(500).json({
-      message: "Something went wrong",
-    });
+    next(error);
   }
 };
 
-const logoutCurrentDevice = async (req, res) => {
+const logoutCurrentDevice = async (req, res, next) => {
   try {
     await Session.deleteOne({
       sessionId: req.user.sessionId,
@@ -85,13 +82,11 @@ const logoutCurrentDevice = async (req, res) => {
       message: "Logged out successfully",
     });
   } catch (error) {
-    return res.status(500).json({
-      message: "Something went wrong",
-    });
+    next(error);
   }
 };
 
-const logoutOtherSessions = async (req, res) => {
+const logoutOtherSessions = async (req, res, next) => {
   try {
     const otherSessions = await Session.find({
       userId: req.user.id,
@@ -121,9 +116,7 @@ const logoutOtherSessions = async (req, res) => {
       message: "Other devices logged out and untrusted successfully",
     });
   } catch (error) {
-    return res.status(500).json({
-      message: "Something went wrong",
-    });
+    next(error);
   }
 };
 

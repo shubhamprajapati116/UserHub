@@ -2,21 +2,22 @@ jest.mock("fs");
 
 const fs = require("fs");
 const path = require("path");
+const logger = require("../../../utils/logger");
 const {
   deleteFile,
   deleteMultipleFiles,
 } = require("../../../utils/fileHelper");
 
 describe("fileHelper Utility Unit Tests (utils/fileHelper.js)", () => {
-  let consoleErrorSpy;
+  let loggerErrorSpy;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    loggerErrorSpy = jest.spyOn(logger, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {
-    consoleErrorSpy.mockRestore();
+    loggerErrorSpy.mockRestore();
   });
 
   describe("deleteFile", () => {
@@ -69,10 +70,10 @@ describe("fileHelper Utility Unit Tests (utils/fileHelper.js)", () => {
 
       deleteFile("missing-file.jpg");
 
-      expect(consoleErrorSpy).not.toHaveBeenCalled();
+      expect(loggerErrorSpy).not.toHaveBeenCalled();
     });
 
-    test("TC_06: fs.unlink me other error (jaise EPERM/EACCES) aane par console.error call hona chahiye", () => {
+    test("TC_06: fs.unlink me other error (jaise EPERM/EACCES) aane par logger.error call hona chahiye", () => {
       fs.unlink.mockImplementation((filePath, cb) => {
         const err = new Error("Permission denied");
         err.code = "EPERM";
@@ -81,9 +82,10 @@ describe("fileHelper Utility Unit Tests (utils/fileHelper.js)", () => {
 
       deleteFile("locked-file.jpg");
 
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("File Cleanup Error for locked-file.jpg"),
-        "Permission denied",
+      expect(loggerErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "File Cleanup Error for locked-file.jpg]: Permission denied",
+        ),
       );
     });
   });

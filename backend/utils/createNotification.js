@@ -1,4 +1,5 @@
 const Notification = require("../models/notification");
+const logger = require("./logger");
 
 const createNotification = async ({ userId, type, title, message, metadata = {} }) => {
   try {
@@ -12,7 +13,7 @@ const createNotification = async ({ userId, type, title, message, metadata = {} 
     });
     return notification;
   } catch (error) {
-    console.error("❌ Failed to create in-app notification:", error.message);
+    logger.error(`❌ Failed to create in-app notification: ${error.message}`);
     return null;
   }
 };

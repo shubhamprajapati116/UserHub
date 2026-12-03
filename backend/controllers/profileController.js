@@ -10,7 +10,8 @@ const createNotification = require("../utils/createNotification");
 const emailTemplates = require("../utils/emailTemplates");
 const jwt = require("jsonwebtoken");
 const { deleteFile } = require("../utils/fileHelper");
-const getProfile = async (req, res) => {
+const logger = require("../utils/logger");
+const getProfile = async (req, res ,next) => {
   try {
     const user = await User.findById(req.user.id).select(
       "-password -resetPasswordToken -resetPasswordExpire",
@@ -24,12 +25,10 @@ const getProfile = async (req, res) => {
 
     res.status(200).json(user);
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+   next(error);
   }
 };
-const updateProfilePhoto = async (req, res) => { 
+const updateProfilePhoto = async (req, res ,next) => { 
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -64,11 +63,10 @@ const updateProfilePhoto = async (req, res) => {
     });
   } catch (error) {
     if (req.file) deleteFile(req.file.filename);
-    return res.status(500).json({ message: error.message });
-  }
+   next(error);  }
 };
 
-const updateProfile = async (req, res) => {
+const updateProfile = async (req, res, next) => {
   if (req.file && !req.body.name && !req.body.email) {
     return updateProfilePhoto(req, res);
   }
@@ -164,13 +162,11 @@ const updateProfile = async (req, res) => {
     });
   } catch (error) {
     if (req.file) deleteFile(req.file.filename);
-    return res.status(500).json({
-      message: error.message,
-    });
+    next(error);
   }
 };
 
-const verifyEmailChangeOtp = async (req, res) => {
+const verifyEmailChangeOtp = async (req, res, next) => {
   try {
     const { otp } = req.body;
 
@@ -247,7 +243,7 @@ const verifyEmailChangeOtp = async (req, res) => {
         newEmail,
       }),
     ).catch((err) =>
-      console.error("Error sending new email success notice:", err.message),
+      logger.error(`Error sending new email success notice: ${err.message}`),
     );
 
     sendEmail(
@@ -260,7 +256,7 @@ const verifyEmailChangeOtp = async (req, res) => {
         changedBy: "you",
       }),
     ).catch((err) =>
-      console.error("Error sending old email alert:", err.message),
+      logger.error(`Error sending old email alert: ${err.message}`),
     );
 
     await createNotification({
@@ -292,11 +288,11 @@ const verifyEmailChangeOtp = async (req, res) => {
       user: sanitizedUser,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+next(error);
   }
 };
 
-const resendEmailChangeOtp = async (req, res) => {
+const resendEmailChangeOtp = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id);
     if (!user || !user.pendingEmail) {
@@ -307,7 +303,9 @@ const resendEmailChangeOtp = async (req, res) => {
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const hashotp = crypto.createHash("sha256").update(otp).digest("hex");
-    console.log(`🔐 [RESEND EMAIL CHANGE OTP for ${user.email}]: ${otp}`);
+    if (process.env.NODE_ENV !== "production") {
+      logger.debug(`🔐 [RESEND EMAIL CHANGE OTP for ${user.email}]: ${otp}`);
+    }
 
     const rawEmergencyToken = crypto.randomBytes(32).toString("hex");
     const hashedEmergencyToken = crypto
@@ -332,7 +330,7 @@ const resendEmailChangeOtp = async (req, res) => {
         otp,
       }),
     ).catch((err) => {
-      console.error("Error resending email change OTP:", err.message);
+      logger.error(`Error resending email change OTP: ${err.message}`);
     });
 
     return res.status(200).json({
@@ -341,11 +339,10 @@ const resendEmailChangeOtp = async (req, res) => {
       message: `A new verification code has been sent to your new email (${user.pendingEmail}).`,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
-  }
+next(error);  }
 };
 
-const cancelEmailChange = async (req, res) => {
+const cancelEmailChange = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id);
     if (!user) {
@@ -371,11 +368,11 @@ const cancelEmailChange = async (req, res) => {
       user: sanitizedUser,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
-  }
+  
+  next(error);  }
 };
 
-const deleteProfile = async (req, res) => {
+const deleteProfile = async (req, res, next) => {
   try {
     const userId = req.user.id || req.user._id;
     const user = await User.findById(userId).select("profilephoto");
@@ -391,10 +388,10 @@ const deleteProfile = async (req, res) => {
       message: "Account Deleted",
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
-const changepassword = async (req, res) => {
+const changepassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
     const { error } = changePasswordValidation(req.body);
@@ -449,12 +446,10 @@ const changepassword = async (req, res) => {
       message: "Password changed successfully",
     });
   } catch (error) {
-    return res.status(500).json({
-      message: error.message,
-    });
+    next(error);
   }
 };
-const addExperience = async (req, res) => {
+const addExperience = async (req, res, next) => {
   try {
     const {
       title,
@@ -492,11 +487,11 @@ const addExperience = async (req, res) => {
       .status(200)
       .json({ message: "Experience added successfully", user });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const updateExperienceItem = async (req, res) => {
+const updateExperienceItem = async (req, res, next) => {
   try {
     const { expId } = req.params;
     const {
@@ -531,11 +526,11 @@ const updateExperienceItem = async (req, res) => {
       .status(200)
       .json({ message: "Experience updated successfully", user });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const deleteExperienceItem = async (req, res) => {
+const deleteExperienceItem = async (req, res, next) => {
   try {
     const { expId } = req.params;
     const user = await User.findById(req.user.id);
@@ -550,11 +545,11 @@ const deleteExperienceItem = async (req, res) => {
       .status(200)
       .json({ message: "Experience deleted successfully", user });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const updateNotificationPreferences = async (req, res) => {
+const updateNotificationPreferences = async (req, res, next) => {
   try {
     const { securityLoginAlerts } = req.body;
     const user = await User.findById(req.user.id);
@@ -584,11 +579,11 @@ const updateNotificationPreferences = async (req, res) => {
       user: updatedUser,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const updateBanner = async (req, res) => {
+const updateBanner = async (req, res, next) => {
   try {
     const { profileBanner } = req.body;
     if (!profileBanner) {
@@ -612,11 +607,11 @@ const updateBanner = async (req, res) => {
       user: updatedUser,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const requestEmailChange = async (req, res) => {
+const requestEmailChange = async (req, res, next) => {
   try {
     const { newEmail, password } = req.body;
 
@@ -678,9 +673,11 @@ const requestEmailChange = async (req, res) => {
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const hashotp = crypto.createHash("sha256").update(otp).digest("hex");
-    console.log(
-      `🔐 [EMAIL CHANGE OTP for ${user.email} -> ${normalizedNewEmail}]: ${otp}`,
-    );
+    if (process.env.NODE_ENV !== "production") {
+      logger.debug(
+        `🔐 [EMAIL CHANGE OTP for ${user.email} -> ${normalizedNewEmail}]: ${otp}`,
+      );
+    }
 
     const rawEmergencyToken = crypto.randomBytes(32).toString("hex");
     const hashedEmergencyToken = crypto
@@ -706,7 +703,7 @@ const requestEmailChange = async (req, res) => {
         otp,
       }),
     ).catch((err) =>
-      console.error("Error sending new email verification OTP:", err.message),
+      logger.error(`Error sending new email verification OTP: ${err.message}`),
     );
 
     sendEmail(
@@ -719,7 +716,7 @@ const requestEmailChange = async (req, res) => {
         changedBy: "you",
       }),
     ).catch((err) =>
-      console.error("Error sending old email security notice:", err.message),
+      logger.error(`Error sending old email security notice: ${err.message}`),
     );
 
     return res.status(200).json({
@@ -729,11 +726,11 @@ const requestEmailChange = async (req, res) => {
       message: `A 6-digit verification code has been sent to your new email (${normalizedNewEmail}).`,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message });
+    next(error);
   }
 };
 
-const emergencyRevokeAccount = async (req, res) => {
+const emergencyRevokeAccount = async (req, res, next) => {
   try {
     const { token } = req.params;
     if (!token) {
@@ -778,16 +775,14 @@ const emergencyRevokeAccount = async (req, res) => {
         resetUrl,
       }),
     ).catch((err) =>
-      console.error(
-        "Error sending emergency lock confirmation email:",
-        err.message,
+      logger.error(
+        `Error sending emergency lock confirmation email: ${err.message}`,
       ),
     );
 
     return res.redirect(resetUrl);
   } catch (error) {
-    console.error("Emergency revoke error:", error);
-    return res.status(500).send("An error occurred during account lockdown.");
+    next(error);
   }
 };
 
