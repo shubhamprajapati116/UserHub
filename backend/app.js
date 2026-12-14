@@ -1,4 +1,5 @@
 require("dotenv").config();
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -17,6 +18,7 @@ app.use(
     crossOriginResourcePolicy: { policy: "cross-origin" },
   }),
 );
+
 app.use(express.json());
 app.use(
   cors({
@@ -24,6 +26,7 @@ app.use(
     credentials: true,
   }),
 );
+
 if (process.env.NODE_ENV !== "test") {
   const morganFormat =
     process.env.NODE_ENV === "production"
@@ -37,9 +40,10 @@ if (process.env.NODE_ENV !== "test") {
     }),
   );
 }
+
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use(globalLimiter);
-app.use("/uploads", express.static("uploads"));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.get("/", (req, res) => {
   res.send("Backend Running");

@@ -39,7 +39,7 @@ const fileFilter = (req, file, cb) => {
       "Invalid file type. Only JPG, JPEG, PNG, and WEBP images are allowed.",
     );
     error.code = "INVALID_FILE_TYPE";
-    cb(error, false);
+     cb(error, false);
   }
 };
 

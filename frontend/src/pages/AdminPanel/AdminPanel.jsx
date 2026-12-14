@@ -34,6 +34,7 @@ const getInitialVisibleColumns = () => {
       return { ...DEFAULT_VISIBLE_COLUMNS, ...parsed };
     }
   } catch {
+    // Ignore invalid localStorage payload
   }
   return DEFAULT_VISIBLE_COLUMNS;
 };
@@ -65,6 +66,7 @@ function AdminPanel() {
       try {
         localStorage.setItem("admin_visible_columns", JSON.stringify(next));
       } catch {
+        // Ignore storage quota errors
       }
       return next;
     });
@@ -75,6 +77,7 @@ function AdminPanel() {
     try {
       localStorage.setItem("admin_visible_columns", JSON.stringify(DEFAULT_VISIBLE_COLUMNS));
     } catch {
+      // Ignore storage quota errors
     }
     toast.success("Columns reset to default", {
       toastId: "columns-reset-default",
@@ -292,6 +295,7 @@ function AdminPanel() {
     try {
       localStorage.removeItem("admin_table_limit");
     } catch {
+      // Ignore storage errors
     }
   }, []);
 

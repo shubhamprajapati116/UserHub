@@ -275,7 +275,7 @@ const loginuser = async (req, res) => {
       logger.error(`Error sending OTP email: ${err.message}`);
     });
 
-    return res.status(200).json({ 
+    return res.status(200).json({
       requireOtp: true,
       message: user.lastLogin
         ? "Unrecognized device detected. A 6-digit OTP has been sent to your email."

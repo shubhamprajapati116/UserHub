@@ -68,6 +68,21 @@ const errorHandler = (err, req, res, next) => {
     message,
   };
 
+  if (err.isOperational) {
+    const reservedKeys = new Set([
+      "name",
+      "message",
+      "stack",
+      "statusCode",
+      "isOperational",
+    ]);
+    for (const [key, value] of Object.entries(err)) {
+      if (!reservedKeys.has(key) && value !== undefined) {
+        response[key] = value;
+      }
+    }
+  }
+
   if (field) response.field = field;
   if (err.code && typeof err.code === "string") response.code = err.code;
   if (err.suggestion) response.suggestion = err.suggestion;

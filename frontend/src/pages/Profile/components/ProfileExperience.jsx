@@ -166,7 +166,7 @@ function ProfileExperience({
                       <div className="apple-bullet-list">
                         {cleanDesc.split("\n").map((line, lIdx) => {
                           const bulletLine = line
-                            .replace(/^[•\-\*]\s*/, "")
+                            .replace(/^[•\-*]\s*/, "")
                             .trim();
                           if (!bulletLine) return null;
                           return (

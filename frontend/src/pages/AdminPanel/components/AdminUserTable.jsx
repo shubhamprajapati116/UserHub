@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   getInitials,
   getInitialsColorClass,
@@ -26,6 +27,7 @@ export default function AdminUserTable({
   setMenuState,
   visibleColumns = { role: true, gender: true, status: true, lastActive: true, dob: true },
 }) {
+  const [nowTs] = useState(() => Date.now());
   if (!loading && users.length === 0) {
     return (
       <div className="empty-state">
@@ -394,7 +396,7 @@ export default function AdminUserTable({
                                     1,
                                     Math.ceil(
                                       (new Date(user.inviteTokenExpire) -
-                                        Date.now()) /
+                                        nowTs) /
                                         (24 * 60 * 60 * 1000),
                                     ),
                                   )} day(s). Account activates upon user setting password.`}

@@ -250,6 +250,7 @@ class UserStore {
     }
   }
   async fetchStats() {
+    if (this.loading.fetchStats) return;
     runInAction(() => {
       this.loading.fetchStats = true;
       this.loading.fetchAnalytics = true;
@@ -410,6 +411,7 @@ class UserStore {
   }
 
   async fetchTodayUsers() {
+    if (this.loading.fetchTodayUsers) return this.todayUsers;
     this.loading.fetchTodayUsers = true;
     try {
       const response = await apirequest(

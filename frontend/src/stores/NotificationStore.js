@@ -11,6 +11,7 @@ class NotificationStore {
   unreadCount = 0;
   isLoading = false;
   isDropdownOpen = false;
+  lastFetchedAt = 0;
 
   constructor(rootStore) {
     this.rootStore = rootStore;
@@ -25,9 +26,11 @@ class NotificationStore {
     this.isDropdownOpen = !this.isDropdownOpen;
   }
 
-  async fetchNotifications() {
+  async fetchNotifications(force = false) {
     const token = localStorage.getItem("token");
     if (!token) return;
+    if (this.isLoading) return;
+    if (!force && Date.now() - this.lastFetchedAt < 3000) return;
 
     this.isLoading = true;
     try {
@@ -39,6 +42,7 @@ class NotificationStore {
         if (data && data.success) {
           this.notifications = data.notifications || [];
           this.unreadCount = data.unreadCount || 0;
+          this.lastFetchedAt = Date.now();
         }
         this.isLoading = false;
       });
@@ -85,7 +89,7 @@ class NotificationStore {
       });
     } catch (error) {
       console.error("Failed to mark all notifications as read:", error);
-      this.fetchNotifications();
+      this.fetchNotifications(true);
     }
   }
 
@@ -105,7 +109,7 @@ class NotificationStore {
       });
     } catch (error) {
       console.error("Failed to delete notification:", error);
-      this.fetchNotifications();
+      this.fetchNotifications(true);
     }
   }
 
@@ -120,7 +124,7 @@ class NotificationStore {
       });
     } catch (error) {
       console.error("Failed to clear notifications:", error);
-      this.fetchNotifications();
+      this.fetchNotifications(true);
     }
   }
 }

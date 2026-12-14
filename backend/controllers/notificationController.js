@@ -51,7 +51,7 @@ const getNotifications = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-};  
+};
 
 const markAsRead = async (req, res, next) => {
   try {
@@ -80,7 +80,7 @@ const markAsRead = async (req, res, next) => {
       unreadCount,
     });
   } catch (error) {
-   next(error);
+    next(error);
   }
 };
 
@@ -95,7 +95,7 @@ const markAllAsRead = async (req, res, next) => {
       { ...filter, isRead: false },
       { $set: { isRead: true } },
     );
-    
+
     return res.status(200).json({
       success: true,
       message: "All notifications marked as read",

@@ -234,6 +234,7 @@ function SecurityEmailModal({ isOpen, onClose }) {
         await userStore.cancelEmailChange();
         toast.info("Email change request cancelled. Your email remains unchanged.");
       } catch {
+        // Ignore cancel failure when closing modal
       }
     }
     onClose();

@@ -22,8 +22,6 @@ const {
   verifyEmail,
 } = require("../controllers/authController");
 
-
-
 router.post("/check-email", checkEmailAvailability);
 
 router.post(
